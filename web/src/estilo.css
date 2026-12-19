@@ -310,3 +310,27 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--marca-clara
 .atende-linha { align-items: center; gap: 18px; }
 .cor-campo { display: flex; align-items: center; gap: 8px; font-size: 14px; }
 .cor-campo input { width: 44px; height: 32px; border: 1px solid var(--linha); border-radius: 6px; padding: 2px; background: #fff; }
+
+/* ---------- Pacotes (fase 3) ---------- */
+.pacotes { display: grid; grid-template-columns: 1fr; gap: 12px; }
+@media (min-width: 760px) { .pacotes { grid-template-columns: 1fr 1fr; } }
+.pacote { border: 1px solid var(--linha); border-radius: var(--raio); padding: 16px; background: #fff; display: flex; flex-direction: column; gap: 10px; }
+.pacote.inativo { background: var(--fundo); opacity: .75; }
+.pacote header { display: flex; justify-content: space-between; gap: 10px; align-items: flex-start; }
+.pacote header div { display: flex; flex-direction: column; }
+.pacote header small { color: var(--suave); }
+.progresso { height: 8px; background: var(--marca-clara); border-radius: 999px; overflow: hidden; }
+.progresso div { height: 100%; background: linear-gradient(90deg, var(--dourado), var(--marca)); border-radius: 999px; }
+.pacote-conta { margin: 0; font-size: 14px; color: var(--suave); }
+.pacote-conta strong { color: var(--tinta); font-size: 18px; }
+.pacote-info { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 14px; margin: 0; font-size: 13px; }
+.pacote-info dt { color: var(--suave); font-size: 12px; }
+.pacote-info dd { margin: 0; }
+.pacote-acoes { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; border-top: 1px solid var(--linha); padding-top: 10px; }
+.texto-alerta { color: var(--alerta); font-weight: 600; }
+.texto-erro { color: var(--erro) !important; }
+.selo-erro { background: var(--erro-fundo); color: var(--erro); }
+.seletor-curto { width: auto !important; min-height: 38px !important; font-size: 14px !important; }
+.retorno { flex-wrap: wrap; }
+.retorno .lista-info a { color: var(--tinta); text-decoration: none; }
+@media (max-width: 640px) { .retorno .btn-zap { width: 100%; } }

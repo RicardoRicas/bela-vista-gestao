@@ -13,6 +13,7 @@ import clientes from './routes/clientes.js';
 import saude from './routes/saude.js';
 import auditoria from './routes/auditoria.js';
 import agenda from './routes/agenda.js';
+import pacotes from './routes/pacotes.js';
 
 export async function criarApp(opts = {}) {
   const app = Fastify({
@@ -47,6 +48,7 @@ export async function criarApp(opts = {}) {
   await app.register(saude, { prefix: '/api' });
   await app.register(auditoria, { prefix: '/api/auditoria' });
   await app.register(agenda, { prefix: '/api' });
+  await app.register(pacotes, { prefix: '/api' });
 
   return app;
 }

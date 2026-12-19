@@ -15,6 +15,7 @@ export default function FormAgendamento({ config, inicial = {}, aoFechar, aoSalv
     const dur = inicial.inicio && inicial.fim ? Math.round((new Date(inicial.fim) - new Date(inicial.inicio)) / 60000) : proc?.duracao_min || 60;
     return {
       procedimento_id: inicial.procedimento_id || '',
+      pacote_id: inicial.pacote_id || '',
       profissional_id: inicial.profissional_id || config.profissionais[0]?.id || '',
       sala_id: inicial.sala_id || '',
       dia: inicial.inicio ? diaISO(inicial.inicio) : inicial.dia || hojeISO(),
@@ -25,9 +26,26 @@ export default function FormAgendamento({ config, inicial = {}, aoFechar, aoSalv
     };
   });
   const [livres, setLivres] = useState(null);
+  const [pacotes, setPacotes] = useState([]);
   const [erro, setErro] = useState('');
   const [salvando, setSalvando] = useState(false);
   const set = (k, v) => setF((x) => ({ ...x, [k]: v }));
+
+  // Pacotes ativos da cliente escolhida
+  useEffect(() => {
+    if (!cliente || !pode('pacotes.ver')) return setPacotes([]);
+    api(`/clientes/${cliente.id}/pacotes`).then((r) => {
+      const ativos = r.pacotes.filter((p) => p.situacao === 'ATIVO' && (p.sessoes_usadas + p.sessoes_agendadas < p.sessoes_total || p.id === inicial.pacote_id));
+      setPacotes(ativos);
+    }).catch(() => setPacotes([]));
+  }, [cliente?.id]);
+
+  const escolherPacote = (id) => {
+    const p = pacotes.find((x) => x.id === id);
+    if (!p) return set('pacote_id', '');
+    const proc = config.procedimentos.find((x) => x.id === p.procedimento_id);
+    setF((x) => ({ ...x, pacote_id: id, procedimento_id: p.procedimento_id, duracao_min: proc?.duracao_min || x.duracao_min }));
+  };
 
   useEffect(() => {
     if (!f.profissional_id || !f.dia) return;
@@ -50,7 +68,7 @@ export default function FormAgendamento({ config, inicial = {}, aoFechar, aoSalv
     try {
       const corpo = {
         cliente_id: cliente.id, profissional_id: f.profissional_id, sala_id: f.sala_id || null,
-        procedimento_id: f.procedimento_id || null, inicio: paraInstante(f.dia, f.hora),
+        procedimento_id: f.procedimento_id || null, pacote_id: f.pacote_id || null, inicio: paraInstante(f.dia, f.hora),
         duracao_min: Number(f.duracao_min), observacoes: f.observacoes, encaixe: f.encaixe,
       };
       const r = await api(editando ? `/agenda/${inicial.id}` : '/agenda', { method: editando ? 'PUT' : 'POST', body: corpo });
@@ -79,8 +97,18 @@ export default function FormAgendamento({ config, inicial = {}, aoFechar, aoSalv
           ) : <BuscaCliente aoEscolher={setCliente} />}
         </div>
 
+        {pacotes.length > 0 && (
+          <Campo rotulo="Usar pacote" largo dica={f.pacote_id ? 'A sessão será descontada do pacote quando marcar "Atendido"' : 'Sessão avulsa (fora de pacote)'}>
+            <select value={f.pacote_id} onChange={(e) => escolherPacote(e.target.value)}>
+              <option value="">Não, sessão avulsa</option>
+              {pacotes.map((p) => (
+                <option key={p.id} value={p.id}>{p.nome} — sessão {p.sessoes_usadas + p.sessoes_agendadas + (p.id === inicial.pacote_id ? 0 : 1)} de {p.sessoes_total}</option>
+              ))}
+            </select>
+          </Campo>
+        )}
         <Campo rotulo="Procedimento">
-          <select value={f.procedimento_id} onChange={(e) => escolherProc(e.target.value)}>
+          <select value={f.procedimento_id} onChange={(e) => escolherProc(e.target.value)} disabled={!!f.pacote_id}>
             <option value="">Outro / não definido</option>
             {procsAtivos.map((p) => <option key={p.id} value={p.id}>{p.nome} ({p.duracao_min} min)</option>)}
           </select>

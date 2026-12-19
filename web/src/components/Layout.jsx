@@ -7,6 +7,7 @@ export default function Layout() {
   const itens = [
     pode('agenda.ver') && { para: '/agenda', rotulo: 'Agenda', icone: '◷', fim: true },
     { para: pode('agenda.ver') ? '/clientes' : '/', rotulo: usuario.perfil === 'PARCEIRO' ? 'Indicações' : 'Clientes', icone: '◎', fim: !pode('agenda.ver') },
+    pode('pacotes.ver') && { para: '/pacotes', rotulo: 'Pacotes', icone: '❖' },
     pode('parceiros.ver') && { para: '/parceiros', rotulo: 'Parceiros', icone: '✦' },
     pode('usuarios.gerenciar') && { para: '/usuarios', rotulo: 'Equipe', icone: '♢' },
     pode('termos.gerenciar') && { para: '/termos', rotulo: 'Termos', icone: '✎' },

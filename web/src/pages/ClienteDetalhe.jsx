@@ -8,6 +8,7 @@ import AbaAnamnese from './cliente/AbaAnamnese.jsx';
 import AbaFotos from './cliente/AbaFotos.jsx';
 import AbaTermos from './cliente/AbaTermos.jsx';
 import AbaAgenda from './cliente/AbaAgenda.jsx';
+import AbaPacotes from './cliente/AbaPacotes.jsx';
 
 export default function ClienteDetalhe() {
   const { id } = useParams();
@@ -28,6 +29,7 @@ export default function ClienteDetalhe() {
   const abas = [
     ['dados', 'Dados'],
     ...(pode('agenda.ver') ? [['agenda', 'Agenda']] : []),
+    ...(pode('pacotes.ver') ? [['pacotes', 'Pacotes']] : []),
     ...(saude ? [
       ['anamnese', `Anamnese${c.total_anamneses ? ` (${c.total_anamneses})` : ''}`],
       ['fotos', `Fotos${c.total_fotos ? ` (${c.total_fotos})` : ''}`],
@@ -80,6 +82,7 @@ export default function ClienteDetalhe() {
         </section>
       )}
       {aba === 'agenda' && <AbaAgenda cliente={c} />}
+      {aba === 'pacotes' && <AbaPacotes cliente={c} />}
       {aba === 'anamnese' && <AbaAnamnese clienteId={id} aoMudar={carregar} />}
       {aba === 'fotos' && <AbaFotos clienteId={id} aoMudar={carregar} />}
       {aba === 'termos' && <AbaTermos cliente={c} aoMudar={carregar} />}

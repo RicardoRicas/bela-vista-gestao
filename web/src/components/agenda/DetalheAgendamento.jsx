@@ -3,13 +3,14 @@ import { Link } from 'react-router-dom';
 import { api } from '../../lib/api.js';
 import { Aviso, Modal } from '../ui.jsx';
 import { linkWhatsapp, telefone } from '../../lib/formato.js';
-import { STATUS, diaLongo, diaISO, hora } from '../../lib/tempo.js';
+import { STATUS, diaLongo, diaISO, hojeISO, hora } from '../../lib/tempo.js';
 
 export default function DetalheAgendamento({ ag, aoFechar, aoMudar, aoRemarcar }) {
   const [erro, setErro] = useState('');
   const [cancelando, setCancelando] = useState(false);
   const [motivo, setMotivo] = useState('');
   const encerrado = ['ATENDIDO', 'CANCELADO'].includes(ag.status);
+  const futuro = diaISO(ag.inicio) > hojeISO();
 
   const mudar = async (status) => {
     setErro('');
@@ -35,6 +36,8 @@ export default function DetalheAgendamento({ ag, aoFechar, aoMudar, aoRemarcar }
           <div className="dado"><dt>WhatsApp</dt><dd>{telefone(ag.cliente_whatsapp || ag.cliente_telefone) || '—'}</dd></div>
           <div className="dado"><dt>Profissional</dt><dd>{ag.profissional_nome}</dd></div>
           <div className="dado"><dt>Sala</dt><dd>{ag.sala_nome || '—'}</dd></div>
+          {ag.pacote_nome && <div className="dado"><dt>Pacote</dt><dd>{ag.pacote_nome}</dd></div>}
+          {ag.sessao_id && <div className="dado"><dt>Sessão</dt><dd>Registrada{ag.pacote_nome ? ' e descontada do pacote' : ''}</dd></div>}
           {ag.observacoes && <div className="dado campo-largo"><dt>Observações</dt><dd>{ag.observacoes}</dd></div>}
           {ag.motivo_cancelamento && <div className="dado"><dt>Motivo do cancelamento</dt><dd>{ag.motivo_cancelamento}</dd></div>}
         </dl>
@@ -50,7 +53,7 @@ export default function DetalheAgendamento({ ag, aoFechar, aoMudar, aoRemarcar }
       {!cancelando ? (
         <>
           <div className="status-botoes">
-            {['CONFIRMADO', 'CHEGOU', 'ATENDIDO', 'FALTOU'].filter((s) => s !== ag.status).map((s) => (
+            {(futuro ? ['CONFIRMADO'] : ['CONFIRMADO', 'CHEGOU', 'ATENDIDO', 'FALTOU']).filter((s) => s !== ag.status).map((s) => (
               <button key={s} className="btn" onClick={() => mudar(s)} style={{ borderColor: STATUS[s].cor, color: STATUS[s].cor }}>{STATUS[s].rotulo}</button>
             ))}
             {['FALTOU', 'CANCELADO'].includes(ag.status) && <button className="btn" onClick={() => mudar('AGENDADO')}>Reativar</button>}

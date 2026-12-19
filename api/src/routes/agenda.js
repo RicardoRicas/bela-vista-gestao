@@ -5,20 +5,25 @@ import { exigir, erro } from '../lib/auth.js';
 import { auditar } from '../lib/auditoria.js';
 import { validar, opcional, uuid } from '../lib/validar.js';
 import { pode } from '../lib/permissoes.js';
+import { TZ } from '../lib/tz.js';
+import { conferirPacoteParaAgendar } from './pacotes.js';
 
-export const TZ = 'America/Sao_Paulo';
+export { TZ };
 const ATIVOS = "status NOT IN ('CANCELADO', 'FALTOU')";
 const dataISO = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'data inválida (use AAAA-MM-DD)');
 const horaHM = z.string().regex(/^\d{2}:\d{2}$/, 'hora inválida (use HH:MM)');
 
 const SELECT_AG = `
   SELECT a.*, c.nome AS cliente_nome, c.whatsapp AS cliente_whatsapp, c.telefone AS cliente_telefone,
-         u.nome AS profissional_nome, u.cor AS profissional_cor, s.nome AS sala_nome, p.nome AS procedimento_nome
+         u.nome AS profissional_nome, u.cor AS profissional_cor, s.nome AS sala_nome, p.nome AS procedimento_nome,
+         pk.nome AS pacote_nome, se.id AS sessao_id
   FROM agendamentos a
   JOIN clientes c ON c.id = a.cliente_id
   JOIN usuarios u ON u.id = a.profissional_id
   LEFT JOIN salas s ON s.id = a.sala_id
-  LEFT JOIN procedimentos p ON p.id = a.procedimento_id`;
+  LEFT JOIN procedimentos p ON p.id = a.procedimento_id
+  LEFT JOIN pacotes_cliente pk ON pk.id = a.pacote_id
+  LEFT JOIN sessoes se ON se.agendamento_id = a.id`;
 
 // Confere horário de funcionamento, bloqueios e profissional; escolhe sala livre se não vier.
 async function checarHorario(req, d, ignorarId = null) {
@@ -82,6 +87,7 @@ const schemaAg = z.object({
   profissional_id: uuid,
   sala_id: opcional(uuid),
   procedimento_id: opcional(uuid),
+  pacote_id: opcional(uuid),
   titulo: opcional(z.string().trim()),
   inicio: z.coerce.date(),
   fim: opcional(z.coerce.date()),
@@ -258,12 +264,16 @@ export default async function (app) {
   app.post('/agenda', editar, async (req, reply) => {
     const d = validar(schemaAg, req.body);
     if (!(await one('SELECT 1 FROM clientes WHERE id = $1 AND ativo', [d.cliente_id]))) throw erro(404, 'Cliente não encontrada');
+    if (d.pacote_id) {
+      const p = await conferirPacoteParaAgendar(d.pacote_id, d.cliente_id);
+      d.procedimento_id ??= p.procedimento_id;
+    }
     await completarFim(d);
     await checarHorario(req, d);
     const a = await gravar(() => one(
-      `INSERT INTO agendamentos (cliente_id, profissional_id, sala_id, procedimento_id, titulo, inicio, fim, observacoes, criado_por)
-       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9) RETURNING id`,
-      [d.cliente_id, d.profissional_id, d.sala_id, d.procedimento_id, d.titulo, d.inicio, d.fim, d.observacoes, req.usuario.id]));
+      `INSERT INTO agendamentos (cliente_id, profissional_id, sala_id, procedimento_id, pacote_id, titulo, inicio, fim, observacoes, criado_por)
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10) RETURNING id`,
+      [d.cliente_id, d.profissional_id, d.sala_id, d.procedimento_id, d.pacote_id, d.titulo, d.inicio, d.fim, d.observacoes, req.usuario.id]));
     await auditar(req, 'agendamento.criado', 'cliente', d.cliente_id, { agendamento_id: a.id, inicio: d.inicio });
     reply.code(201);
     return one(`${SELECT_AG} WHERE a.id = $1`, [a.id]);
@@ -275,14 +285,18 @@ export default async function (app) {
     if (!atual) throw erro(404, 'Agendamento não encontrado');
     if (['ATENDIDO', 'CANCELADO'].includes(atual.status)) throw erro(400, 'Atendimento já encerrado não pode ser remarcado');
     const d = validar(schemaAg, req.body);
+    if (d.pacote_id) {
+      const p = await conferirPacoteParaAgendar(d.pacote_id, d.cliente_id, id);
+      d.procedimento_id ??= p.procedimento_id;
+    }
     await completarFim(d);
     await checarHorario(req, d, id);
     const remarcado = new Date(atual.inicio).getTime() !== d.inicio.getTime();
     await gravar(() => query(
       `UPDATE agendamentos SET cliente_id=$2, profissional_id=$3, sala_id=$4, procedimento_id=$5, titulo=$6, inicio=$7, fim=$8,
-         observacoes=$9, status = CASE WHEN $10 THEN 'AGENDADO'::status_agendamento ELSE status END, atualizado_em=now()
+         observacoes=$9, status = CASE WHEN $10 THEN 'AGENDADO'::status_agendamento ELSE status END, pacote_id=$11, atualizado_em=now()
        WHERE id=$1`,
-      [id, d.cliente_id, d.profissional_id, d.sala_id, d.procedimento_id, d.titulo, d.inicio, d.fim, d.observacoes, remarcado]));
+      [id, d.cliente_id, d.profissional_id, d.sala_id, d.procedimento_id, d.titulo, d.inicio, d.fim, d.observacoes, remarcado, d.pacote_id]));
     await auditar(req, remarcado ? 'agendamento.remarcado' : 'agendamento.alterado', 'cliente', d.cliente_id,
       { agendamento_id: id, de: atual.inicio, para: d.inicio });
     return one(`${SELECT_AG} WHERE a.id = $1`, [id]);
@@ -294,12 +308,31 @@ export default async function (app) {
       status: z.enum(['AGENDADO', 'CONFIRMADO', 'CHEGOU', 'ATENDIDO', 'FALTOU', 'CANCELADO']),
       motivo_cancelamento: opcional(z.string().trim()),
     }), req.body);
-    const atual = await one('SELECT * FROM agendamentos WHERE id = $1', [id]);
+    const atual = await one(
+      `SELECT *, (inicio AT TIME ZONE '${TZ}')::date > (now() AT TIME ZONE '${TZ}')::date AS futuro FROM agendamentos WHERE id = $1`, [id]);
     if (!atual) throw erro(404, 'Agendamento não encontrado');
+    if (atual.futuro && ['CHEGOU', 'ATENDIDO', 'FALTOU'].includes(d.status)) {
+      throw erro(400, 'Esse status só pode ser marcado no dia do atendimento');
+    }
     // Reativar um cancelado/falta pode bater com outro horário: o banco confere
     await gravar(() => query(
       'UPDATE agendamentos SET status=$2, motivo_cancelamento=$3, atualizado_em=now() WHERE id=$1',
       [id, d.status, d.status === 'CANCELADO' ? d.motivo_cancelamento ?? null : null]));
+    // "Atendido" gera a sessão (e dá baixa no pacote); sair de "Atendido" desfaz
+    if (d.status === 'ATENDIDO' && atual.status !== 'ATENDIDO') {
+      let pacoteId = atual.pacote_id;
+      if (pacoteId) {
+        const { usadas } = await one('SELECT count(*)::int AS usadas FROM sessoes WHERE pacote_id = $1', [pacoteId]);
+        const { sessoes_total: total } = await one('SELECT sessoes_total FROM pacotes_cliente WHERE id = $1', [pacoteId]);
+        if (usadas >= total) pacoteId = null; // pacote já completo: registra como avulsa
+      }
+      await query(
+        `INSERT INTO sessoes (cliente_id, pacote_id, procedimento_id, agendamento_id, profissional_id, realizada_em, criado_por)
+         VALUES ($1,$2,$3,$4,$5,$6,$7) ON CONFLICT (agendamento_id) DO NOTHING`,
+        [atual.cliente_id, pacoteId, atual.procedimento_id, id, atual.profissional_id, atual.inicio, req.usuario.id]);
+    } else if (atual.status === 'ATENDIDO' && d.status !== 'ATENDIDO') {
+      await query('DELETE FROM sessoes WHERE agendamento_id = $1', [id]);
+    }
     await auditar(req, 'agendamento.status', 'cliente', atual.cliente_id, { agendamento_id: id, de: atual.status, para: d.status });
     return one(`${SELECT_AG} WHERE a.id = $1`, [id]);
   });

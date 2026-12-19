@@ -1,6 +1,6 @@
 # Estética Bela Vista · Gestão de clientes
 
-Sistema de gestão da clínica Estética Bela Vista (Santo André/SP): agenda, cadastro de clientes, anamnese, fotos de antes e depois, termos de consentimento com assinatura digital, salões parceiros e controle de acessos.
+Sistema de gestão da clínica Estética Bela Vista (Santo André/SP): agenda, pacotes e sessões, cadastro de clientes, anamnese, fotos de antes e depois, termos de consentimento com assinatura digital, salões parceiros e controle de acessos.
 
 Funciona no navegador, no celular e no computador. Roda no servidor da Ricas com Docker.
 
@@ -10,7 +10,7 @@ Funciona no navegador, no celular e no computador. Roda no servidor da Ricas com
 |---|---|---|
 | 1 | Clientes, anamnese, fotos, termos, equipe, parceiros, auditoria LGPD | ✅ pronta |
 | 2 | Agenda, profissionais, salas, procedimentos, feriados e bloqueios | ✅ pronta |
-| 3 | Procedimentos, pacotes e controle de sessões | a fazer |
+| 3 | Pacotes, sessões (com produto/lote) e lista de retornos | ✅ pronta |
 | 4 | Financeiro, caixa e comissões (vendedora e salões) | a fazer |
 | 5 | Agendamento pelo site (Vercel) e lembretes por WhatsApp (Evolution API) | a fazer |
 
@@ -33,6 +33,15 @@ Funciona no navegador, no celular e no computador. Roda no servidor da Ricas com
 - Status: agendado → confirmado → chegou → atendido (ou faltou / cancelado, com motivo). Remarcar volta para *agendado*.
 - Botão **Pedir confirmação no WhatsApp** abre a conversa com a mensagem pronta (o envio automático vem na fase 5).
 - Só a administradora pode forçar **encaixe fora do horário**.
+
+## Pacotes e sessões
+
+- Pacotes da clínica já cadastrados: **Tratamento Capilar, Vasinhos, Botox a cada 6 meses e Microagulhamento**. Sessões, intervalo, validade e preço iniciais são **estimativas**: ajuste em *Pacotes → Pacotes à venda*.
+- Ao vender, o pacote guarda as condições do dia (mudar o modelo depois não altera o que já foi vendido).
+- No agendamento, escolha **Usar pacote**: ao marcar **Atendido**, a sessão é registrada e descontada sozinha; voltar o status devolve a sessão. Não deixa agendar mais sessões do que o pacote tem. *Atendido/Chegou/Faltou* só podem ser marcados no dia.
+- Cada sessão pode ter **produto, lote, quantidade e região** (rastreabilidade de toxina e preenchedores). Esses dados só aparecem para quem vê saúde (não para a vendedora).
+- **Retornos**: lista quem tem sessão prevista (última sessão + intervalo) e ainda não marcou horário, inclusive o Botox de 6 meses, e os pacotes perto de vencer, com botão de WhatsApp e mensagem pronta.
+- Sessões avulsas (fora de pacote) também podem ser registradas.
 
 ## Segurança e LGPD
 
