@@ -1,0 +1,20 @@
+# DOMINIO=gestao.esteticabelavista.com.br  → HTTPS automático (Let's Encrypt)
+# DOMINIO=:80                              → só HTTP (rede interna / atrás de outro proxy)
+{$DOMINIO::80} {
+	encode gzip
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options nosniff
+		X-Frame-Options DENY
+		Referrer-Policy same-origin
+		X-Robots-Tag "noindex, nofollow"
+	}
+	handle /api/* {
+		reverse_proxy api:3000
+	}
+	handle {
+		root * /srv
+		try_files {path} /index.html
+		file_server
+	}
+}

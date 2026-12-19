@@ -1,0 +1,108 @@
+# Estética Bela Vista · Gestão de clientes
+
+Sistema de gestão da clínica Estética Bela Vista (Santo André/SP): cadastro de clientes, anamnese, fotos de antes e depois, termos de consentimento com assinatura digital, salões parceiros e controle de acessos.
+
+Funciona no navegador, no celular e no computador. Roda no servidor da Ricas com Docker.
+
+## Fases do projeto
+
+| Fase | Conteúdo | Situação |
+|---|---|---|
+| 1 | Clientes, anamnese, fotos, termos, equipe, parceiros, auditoria LGPD | ✅ pronta |
+| 2 | Agenda, profissionais e salas | a fazer |
+| 3 | Procedimentos, pacotes e controle de sessões | a fazer |
+| 4 | Financeiro, caixa e comissões (vendedora e salões) | a fazer |
+| 5 | Agendamento pelo site (Vercel) e lembretes por WhatsApp (Evolution API) | a fazer |
+
+## Perfis de acesso
+
+| Perfil | Quem | O que pode |
+|---|---|---|
+| Administradora | Jacqueline | Tudo, inclusive equipe, parceiros, modelos de termo e registro de acessos |
+| Profissional | Biomédicas | Clientes, anamnese, fotos e termos. Pode ter **acesso temporário** (ex.: só no dia da campanha) |
+| Vendedora | Vendedora | Cadastra e edita clientes. **Não vê** anamnese, fotos nem termos |
+| Salão parceiro | Os dois salões | Só cadastra indicações e vê nome/telefone das clientes que **o próprio salão** indicou |
+
+## Segurança e LGPD
+
+- Senhas com bcrypt; sessão em cookie `httpOnly` + `SameSite=Strict`; login limitado a 10 tentativas a cada 15 min.
+- **Fotos criptografadas em disco** (AES-256-GCM). Sem a `FOTO_KEY` ninguém abre os arquivos, nem pelo backup.
+- **Anamnese versionada**: cada atualização gera uma nova versão; nada é sobrescrito.
+- **Termo assinado guarda a cópia exata do texto** assinado, com data, IP e quem registrou.
+- **Registro de acessos**: quem abriu ficha, viu anamnese, viu foto, assinou termo, alterou cadastro.
+- Clientes não são apagados, só inativados (prontuário precisa ser guardado).
+- Acesso temporário vencido ou usuário desativado é bloqueado **na hora**, mesmo com sessão aberta.
+
+## Estrutura
+
+```
+api/        API Node.js (Fastify + PostgreSQL)
+  db/migrations/   SQL do banco (aplicado automaticamente ao subir)
+  src/lib/anamnese.js   perguntas da ficha de anamnese (edite aqui)
+  test/        testes de ponta a ponta
+web/        Telas em React (Vite), servidas pelo Caddy
+scripts/    backup, restauração e criação do administrador
+```
+
+## Instalação no servidor da Ricas
+
+Pré-requisitos: Docker e Docker Compose.
+
+```bash
+git clone git@github.com:RicardoRicas/bela-vista-gestao.git /opt/bela-vista-gestao
+cd /opt/bela-vista-gestao
+cp .env.example .env
+# gere os 3 segredos e cole no .env:
+openssl rand -hex 16   # DB_SENHA
+openssl rand -hex 32   # JWT_SECRET
+openssl rand -hex 32   # FOTO_KEY  → guarde uma cópia fora do servidor!
+docker compose up -d --build
+scripts/criar-admin.sh "Jacqueline Teixeira" email-da-jacqueline@...
+```
+
+### Domínio com HTTPS
+
+1. No DNS (Microsoft 365), crie um registro **A** `gestao.esteticabelavista.com.br` → IP público da Ricas.
+2. Libere/encaminhe as portas **80 e 443** do firewall para o servidor.
+3. No `.env`: `DOMINIO=gestao.esteticabelavista.com.br` e `COOKIE_SECURE=true`.
+4. `docker compose up -d` — o Caddy emite o certificado sozinho.
+
+Para testar só na rede interna antes: `DOMINIO=:80` e `COOKIE_SECURE=false`, e acesse `http://IP-do-servidor`.
+
+### Backup
+
+```bash
+crontab -e
+0 2 * * * /opt/bela-vista-gestao/scripts/backup.sh >> /var/log/bela-vista-backup.log 2>&1
+```
+
+Gera `backups/banco_*.dump` e `backups/fotos_*.tar.gz` e mantém 30 dias. Sincronize a pasta `backups/` com o Google Drive para ter cópia fora da Ricas. Para restaurar: `scripts/restaurar.sh backups/banco_X.dump backups/fotos_X.tar.gz`.
+
+### Atualizar
+
+```bash
+git pull && docker compose up -d --build
+```
+
+## Desenvolvimento local
+
+```bash
+# banco: um PostgreSQL local com um banco "belavista"
+cd api && cp .env.example .env   # ajuste DATABASE_URL, DATA_DIR=./data, COOKIE_SECURE=false e gere os segredos
+npm install && npm run db:seed   # use ADMIN_EMAIL=... ADMIN_SENHA=... para criar o admin
+npm run dev                      # API em :3000
+
+cd ../web && npm install && npm run dev   # telas em :5173 (redireciona /api para :3000)
+```
+
+Testes (use um banco **separado**, eles limpam as tabelas):
+
+```bash
+cd api && DATABASE_URL=postgres://.../belavista_teste DATA_DIR=/tmp/bvtest npm test
+```
+
+## Personalizar
+
+- **Perguntas da anamnese**: `api/src/lib/anamnese.js`. As respostas antigas continuam como foram preenchidas.
+- **Textos dos termos**: pelo próprio sistema, menu *Termos* (administradora). Revise os modelos iniciais com um advogado.
+- **Permissões**: `api/src/lib/permissoes.js`.

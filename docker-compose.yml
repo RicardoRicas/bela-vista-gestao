@@ -1,0 +1,47 @@
+# Estética Bela Vista · Gestão de clientes
+# Subir:  docker compose up -d --build
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: belavista
+      POSTGRES_USER: belavista
+      POSTGRES_PASSWORD: ${DB_SENHA:?defina DB_SENHA no .env}
+    volumes:
+      - db:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U belavista"]
+      interval: 10s
+      retries: 5
+
+  api:
+    build: ./api
+    restart: unless-stopped
+    depends_on:
+      db: { condition: service_healthy }
+    environment:
+      DATABASE_URL: postgres://belavista:${DB_SENHA}@db:5432/belavista
+      JWT_SECRET: ${JWT_SECRET:?defina JWT_SECRET no .env}
+      FOTO_KEY: ${FOTO_KEY:?defina FOTO_KEY no .env}
+      COOKIE_SECURE: ${COOKIE_SECURE:-true}
+      SITE_ORIGIN: ${SITE_ORIGIN:-https://esteticabelavista.com.br}
+    volumes:
+      - fotos:/data
+
+  web:
+    build: ./web
+    restart: unless-stopped
+    depends_on: [api]
+    environment:
+      DOMINIO: ${DOMINIO:-:80}
+    ports:
+      - "${PORTA_HTTP:-80}:80"
+      - "${PORTA_HTTPS:-443}:443"
+    volumes:
+      - caddy:/data
+
+volumes:
+  db:
+  fotos:
+  caddy:
