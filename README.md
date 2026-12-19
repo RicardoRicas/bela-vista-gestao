@@ -1,6 +1,6 @@
 # Estética Bela Vista · Gestão de clientes
 
-Sistema de gestão da clínica Estética Bela Vista (Santo André/SP): cadastro de clientes, anamnese, fotos de antes e depois, termos de consentimento com assinatura digital, salões parceiros e controle de acessos.
+Sistema de gestão da clínica Estética Bela Vista (Santo André/SP): agenda, cadastro de clientes, anamnese, fotos de antes e depois, termos de consentimento com assinatura digital, salões parceiros e controle de acessos.
 
 Funciona no navegador, no celular e no computador. Roda no servidor da Ricas com Docker.
 
@@ -9,7 +9,7 @@ Funciona no navegador, no celular e no computador. Roda no servidor da Ricas com
 | Fase | Conteúdo | Situação |
 |---|---|---|
 | 1 | Clientes, anamnese, fotos, termos, equipe, parceiros, auditoria LGPD | ✅ pronta |
-| 2 | Agenda, profissionais e salas | a fazer |
+| 2 | Agenda, profissionais, salas, procedimentos, feriados e bloqueios | ✅ pronta |
 | 3 | Procedimentos, pacotes e controle de sessões | a fazer |
 | 4 | Financeiro, caixa e comissões (vendedora e salões) | a fazer |
 | 5 | Agendamento pelo site (Vercel) e lembretes por WhatsApp (Evolution API) | a fazer |
@@ -19,9 +19,20 @@ Funciona no navegador, no celular e no computador. Roda no servidor da Ricas com
 | Perfil | Quem | O que pode |
 |---|---|---|
 | Administradora | Jacqueline | Tudo, inclusive equipe, parceiros, modelos de termo e registro de acessos |
-| Profissional | Biomédicas | Clientes, anamnese, fotos e termos. Pode ter **acesso temporário** (ex.: só no dia da campanha) |
-| Vendedora | Vendedora | Cadastra e edita clientes. **Não vê** anamnese, fotos nem termos |
+| Profissional | Biomédicas | Agenda, clientes, anamnese, fotos e termos. Pode ter **acesso temporário** (ex.: só no dia da campanha) |
+| Vendedora | Vendedora | Agenda e cadastro de clientes. **Não vê** anamnese, fotos nem termos |
 | Salão parceiro | Os dois salões | Só cadastra indicações e vê nome/telefone das clientes que **o próprio salão** indicou |
+
+## Agenda
+
+- Horário de funcionamento: seg–sex 9h às 19h, sáb 9h às 13h (alterável em *Config. agenda*).
+- Colunas por profissional; cada uma com sua cor. Em *Equipe*, marque **Atende na agenda** para quem faz atendimento.
+- O banco **impede encaixe duplo** da mesma profissional ou da mesma sala. Sem sala escolhida, o sistema usa a primeira livre.
+- Procedimentos com duração padrão; a lista de horários livres já considera agenda, salas, feriados e bloqueios.
+- Feriados/folgas bloqueiam a clínica toda, uma profissional ou uma sala, e avisam quem já estava marcado.
+- Status: agendado → confirmado → chegou → atendido (ou faltou / cancelado, com motivo). Remarcar volta para *agendado*.
+- Botão **Pedir confirmação no WhatsApp** abre a conversa com a mensagem pronta (o envio automático vem na fase 5).
+- Só a administradora pode forçar **encaixe fora do horário**.
 
 ## Segurança e LGPD
 

@@ -1,11 +1,19 @@
 import { useState } from 'react';
+import { Link } from 'react-router-dom';
 import { api } from '../lib/api.js';
 import { useSessao } from '../App.jsx';
 import { Aviso, Cabecalho, Campo } from '../components/ui.jsx';
 import { PERFIS, dataHora } from '../lib/formato.js';
 
 export default function MinhaConta() {
-  const { usuario, sair } = useSessao();
+  const { usuario, sair, pode } = useSessao();
+  const atalhos = [
+    pode('parceiros.ver') && ['/parceiros', 'Salões parceiros'],
+    pode('usuarios.gerenciar') && ['/usuarios', 'Equipe e acessos'],
+    pode('agenda.configurar') && ['/agenda/configurar', 'Configurar agenda'],
+    pode('termos.gerenciar') && ['/termos', 'Modelos de termo'],
+    pode('auditoria.ver') && ['/auditoria', 'Registro de acessos'],
+  ].filter(Boolean);
   const [f, setF] = useState({ atual: '', nova: '', conf: '' });
   const [msg, setMsg] = useState({});
 
@@ -22,6 +30,11 @@ export default function MinhaConta() {
   return (
     <>
       <Cabecalho titulo="Minha conta" sub={`${usuario.nome} · ${PERFIS[usuario.perfil]}`} />
+      {atalhos.length > 0 && (
+        <nav className="painel atalhos">
+          {atalhos.map(([para, rot]) => <Link key={para} to={para} className="atalho">{rot}<span>›</span></Link>)}
+        </nav>
+      )}
       {usuario.acesso_ate && <Aviso tipo="info">Seu acesso é temporário e vale até {dataHora(usuario.acesso_ate)}.</Aviso>}
       <form className="painel" onSubmit={salvar}>
         <h3>Trocar senha</h3>

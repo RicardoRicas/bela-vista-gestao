@@ -5,13 +5,18 @@ import { PERFIS } from '../lib/formato.js';
 export default function Layout() {
   const { usuario, pode, sair } = useSessao();
   const itens = [
-    { para: '/', rotulo: usuario.perfil === 'PARCEIRO' ? 'Indicações' : 'Clientes', icone: '◎', fim: true },
+    pode('agenda.ver') && { para: '/agenda', rotulo: 'Agenda', icone: '◷', fim: true },
+    { para: pode('agenda.ver') ? '/clientes' : '/', rotulo: usuario.perfil === 'PARCEIRO' ? 'Indicações' : 'Clientes', icone: '◎', fim: !pode('agenda.ver') },
     pode('parceiros.ver') && { para: '/parceiros', rotulo: 'Parceiros', icone: '✦' },
     pode('usuarios.gerenciar') && { para: '/usuarios', rotulo: 'Equipe', icone: '♢' },
     pode('termos.gerenciar') && { para: '/termos', rotulo: 'Termos', icone: '✎' },
     pode('auditoria.ver') && { para: '/auditoria', rotulo: 'Acessos', icone: '⌕' },
+    pode('agenda.configurar') && { para: '/agenda/configurar', rotulo: 'Config. agenda', icone: '⚙' },
     { para: '/conta', rotulo: 'Conta', icone: '○' },
   ].filter(Boolean);
+  // Celular: 3 atalhos principais + "Mais" (Conta reúne o restante)
+  const principais = itens.filter((i) => i.para !== '/conta').slice(0, 3);
+  const barra = [...principais, { para: '/conta', rotulo: itens.length > 4 ? 'Mais' : 'Conta', icone: itens.length > 4 ? '☰' : '○' }];
 
   return (
     <div className="app">
@@ -34,7 +39,7 @@ export default function Layout() {
       </aside>
       <main className="conteudo"><Outlet /></main>
       <nav className="barra-inferior">
-        {itens.slice(0, 5).map((i) => (
+        {barra.map((i) => (
           <NavLink key={i.para} to={i.para} end={i.fim} className="barra-item">
             <span>{i.icone}</span><small>{i.rotulo}</small>
           </NavLink>

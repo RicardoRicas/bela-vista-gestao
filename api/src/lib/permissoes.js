@@ -1,9 +1,10 @@
 // Quem pode fazer o quê. ADMIN pode tudo.
+// agenda.configurar (horários, salas, procedimentos, bloqueios) fica só com ADMIN
 // saude.* = anamnese, fotos e termos (dados sensíveis pela LGPD)
 export const PERMISSOES = {
   ADMIN: ['*'],
-  PROFISSIONAL: ['clientes.ver', 'clientes.editar', 'saude.ver', 'saude.editar', 'parceiros.ver'],
-  VENDEDORA: ['clientes.ver', 'clientes.editar', 'parceiros.ver'],
+  PROFISSIONAL: ['clientes.ver', 'clientes.editar', 'saude.ver', 'saude.editar', 'parceiros.ver', 'agenda.ver', 'agenda.editar'],
+  VENDEDORA: ['clientes.ver', 'clientes.editar', 'parceiros.ver', 'agenda.ver', 'agenda.editar'],
   // Salão parceiro: só cadastra e vê as próprias indicações
   PARCEIRO: ['clientes.indicar'],
 };

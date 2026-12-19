@@ -224,3 +224,85 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--marca-clara
   .impressao { padding: 0; }
   body { background: #fff; }
 }
+
+/* ---------- Agenda (fase 2) ---------- */
+.agenda-topo { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-bottom: 8px; }
+.agenda-nav { display: flex; gap: 6px; align-items: center; }
+.agenda-nav .btn { padding: 0 12px; }
+.agenda-data { width: auto !important; min-width: 0; }
+.agenda-titulo { flex: 1; min-width: 200px; font-size: 26px; }
+.agenda-resumo { margin: 0 0 10px; }
+.alternar { display: inline-flex; border: 1px solid var(--linha); border-radius: 10px; overflow: hidden; background: #fff; }
+.alternar button { border: none; background: none; padding: 0 14px; min-height: 40px; cursor: pointer; color: var(--suave); }
+.alternar button.ativo { background: var(--marca-clara); color: var(--marca-escura); font-weight: 600; }
+@media (max-width: 899px) { .agenda-titulo { order: -1; flex-basis: 100%; font-size: 24px; } }
+
+.grade-dia { background: var(--papel); border: 1px solid var(--linha); border-radius: var(--raio); overflow: auto; max-height: calc(100vh - 210px); }
+.grade-cabecalho, .grade-corpo { display: grid; grid-template-columns: 52px repeat(var(--colunas), minmax(150px, 1fr)); }
+.grade-cabecalho { position: sticky; top: 0; z-index: 3; background: var(--papel); border-bottom: 1px solid var(--linha); }
+.grade-canto { position: sticky; left: 0; background: var(--papel); }
+.grade-prof { padding: 10px; font-weight: 600; font-size: 14px; display: flex; align-items: center; gap: 8px; border-left: 1px solid var(--linha); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ponto { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; }
+.grade-corpo { position: relative; }
+.grade-horas { position: sticky; left: 0; z-index: 2; background: var(--papel); border-right: 1px solid var(--linha); }
+.grade-horas span { position: absolute; left: 6px; font-size: 11px; color: var(--suave); transform: translateY(-50%); }
+.grade-horas span:first-child { transform: none; }
+.grade-coluna { position: relative; border-left: 1px solid var(--linha); cursor: copy;
+  background-image: linear-gradient(to bottom, var(--linha) 1px, transparent 1px); }
+.grade-fechado { position: absolute; left: 0; right: 0; background: repeating-linear-gradient(135deg, #f3eeeb 0 6px, #faf7f5 6px 12px); pointer-events: none; }
+.grade-bloqueio { position: absolute; left: 2px; right: 2px; background: repeating-linear-gradient(135deg, #f6e3e3 0 6px, #fbf1f1 6px 12px);
+  color: var(--erro); font-size: 12px; font-weight: 600; padding: 4px 6px; border-radius: 6px; pointer-events: none; overflow: hidden; }
+.grade-ag { position: absolute; left: 3px; right: 3px; z-index: 1; text-align: left; border: 1px solid var(--linha); border-left: 4px solid;
+  background: #fff; border-radius: 8px; padding: 3px 7px; font-size: 12px; cursor: pointer; overflow: hidden; display: flex; flex-direction: column;
+  box-shadow: 0 1px 3px rgba(60,40,35,.08); }
+.grade-ag strong { font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.grade-ag span { color: var(--suave); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.grade-ag-hora { font-size: 11px; }
+.grade-ag.apagado { opacity: .5; text-decoration: line-through; background: #faf7f5; }
+.grade-agora { position: absolute; left: 0; right: 0; height: 2px; background: var(--erro); z-index: 2; pointer-events: none; }
+.grade-agora::before { content: ''; position: absolute; left: -4px; top: -3px; width: 8px; height: 8px; border-radius: 50%; background: var(--erro); }
+
+.semana { display: grid; grid-template-columns: 1fr; gap: 10px; }
+@media (min-width: 900px) { .semana { grid-template-columns: repeat(3, 1fr); } }
+@media (min-width: 1280px) { .semana { grid-template-columns: repeat(6, 1fr); } }
+.semana-dia { background: var(--papel); border: 1px solid var(--linha); border-radius: var(--raio); padding: 10px; display: flex; flex-direction: column; gap: 6px; }
+.semana-dia.hoje { border-color: var(--marca); }
+.semana-titulo { display: flex; justify-content: space-between; align-items: baseline; background: none; border: none; padding: 2px 2px 6px; cursor: pointer; border-bottom: 1px solid var(--linha); }
+.semana-titulo small { color: var(--suave); }
+.semana-ag { display: grid; grid-template-columns: auto 1fr; column-gap: 8px; text-align: left; background: var(--fundo); border: none; border-left: 4px solid; border-radius: 8px; padding: 6px 8px; cursor: pointer; font-size: 13px; }
+.semana-ag strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.semana-ag small { grid-column: 2; color: var(--suave); }
+.semana-ag.apagado { opacity: .5; }
+.semana-bloqueio { font-size: 12px; color: var(--erro); background: var(--erro-fundo); border-radius: 8px; padding: 6px 8px; font-weight: 600; }
+.semana-vazio { color: var(--linha); text-align: center; margin: 6px 0; }
+
+.cliente-escolhida { display: flex; align-items: center; gap: 10px; padding: 10px 12px; background: var(--fundo); border-radius: 10px; }
+.cliente-escolhida strong { flex: 1; }
+.sugestoes { list-style: none; padding: 0; margin: 4px 0; border: 1px solid var(--linha); border-radius: 10px; overflow: hidden; }
+.sugestoes button { width: 100%; display: flex; justify-content: space-between; gap: 10px; padding: 10px 12px; background: #fff; border: none; border-bottom: 1px solid var(--linha); cursor: pointer; text-align: left; }
+.sugestoes li:last-child button { border-bottom: none; }
+.sugestoes button:hover { background: var(--fundo); }
+.sugestoes span { color: var(--suave); font-size: 13px; }
+.painel-interno { background: var(--fundo); border-radius: 10px; padding: 14px; display: flex; flex-direction: column; gap: 10px; }
+.horarios { max-height: 150px; overflow-y: auto; }
+.horarios .pilula { min-width: 64px; }
+
+.detalhe-ag { margin-bottom: 14px; }
+.detalhe-quando { font-size: 16px; margin: 10px 0 14px; }
+.status-botoes { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+.status-botoes .btn { flex: 1; min-width: 100px; }
+
+.horarios-semana { display: flex; flex-direction: column; gap: 4px; }
+.horario-linha { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; padding: 6px 0; border-bottom: 1px solid var(--linha); }
+.horario-linha .check { min-width: 130px; }
+.horario-linha .linha { align-items: center; }
+.horario-linha input[type=time] { width: 140px !important; }
+
+.atalhos { padding: 6px 0; display: flex; flex-direction: column; }
+.atalho { display: flex; justify-content: space-between; padding: 14px 20px; text-decoration: none; color: var(--tinta); border-bottom: 1px solid var(--linha); }
+.atalho:last-child { border-bottom: none; }
+.atalho span { color: var(--suave); }
+@media (min-width: 900px) { .atalhos { display: none; } }
+.atende-linha { align-items: center; gap: 18px; }
+.cor-campo { display: flex; align-items: center; gap: 8px; font-size: 14px; }
+.cor-campo input { width: 44px; height: 32px; border: 1px solid var(--linha); border-radius: 6px; padding: 2px; background: #fff; }

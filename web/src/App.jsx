@@ -12,6 +12,8 @@ import TermosModelos from './pages/TermosModelos.jsx';
 import Auditoria from './pages/Auditoria.jsx';
 import MinhaConta from './pages/MinhaConta.jsx';
 import TermoImpressao from './pages/TermoImpressao.jsx';
+import Agenda from './pages/Agenda.jsx';
+import AgendaConfig from './pages/AgendaConfig.jsx';
 
 const Sessao = createContext(null);
 export const useSessao = () => useContext(Sessao);
@@ -39,7 +41,10 @@ export default function App() {
           <>
             <Route path="/termos/assinados/:id/imprimir" element={<TermoImpressao />} />
             <Route element={<Layout />}>
-              <Route path="/" element={<Clientes />} />
+              <Route path="/" element={pode('agenda.ver') ? <Navigate to="/agenda" replace /> : <Clientes />} />
+              <Route path="/clientes" element={<Clientes />} />
+              {pode('agenda.ver') && <Route path="/agenda" element={<Agenda />} />}
+              {pode('agenda.configurar') && <Route path="/agenda/configurar" element={<AgendaConfig />} />}
               <Route path="/clientes/nova" element={<ClienteForm />} />
               <Route path="/clientes/:id" element={<ClienteDetalhe />} />
               <Route path="/clientes/:id/editar" element={<ClienteForm />} />

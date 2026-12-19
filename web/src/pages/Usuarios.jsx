@@ -4,7 +4,7 @@ import { useSessao } from '../App.jsx';
 import { Aviso, Cabecalho, Campo, Modal } from '../components/ui.jsx';
 import { PERFIS, dataHora } from '../lib/formato.js';
 
-const VAZIO = { nome: '', email: '', perfil: 'PROFISSIONAL', parceiro_id: '', acesso_ate: '', senha: '', ativo: true };
+const VAZIO = { nome: '', email: '', perfil: 'PROFISSIONAL', parceiro_id: '', acesso_ate: '', senha: '', ativo: true, atende: true, cor: '#b8976a' };
 
 // datetime-local trabalha no horário local, sem fuso
 const paraLocal = (iso) => {
@@ -64,7 +64,7 @@ function FormUsuario({ inicial, parceiros, aoFechar, aoSalvar }) {
 
   const salvar = async (e) => {
     e.preventDefault();
-    const corpo = { ...f, acesso_ate: temporario && f.acesso_ate ? new Date(f.acesso_ate).toISOString() : null };
+    const corpo = { ...f, atende: ['ADMIN', 'PROFISSIONAL'].includes(f.perfil) && !!f.atende, acesso_ate: temporario && f.acesso_ate ? new Date(f.acesso_ate).toISOString() : null };
     try {
       await api(inicial.id ? `/usuarios/${inicial.id}` : '/usuarios', { method: inicial.id ? 'PUT' : 'POST', body: corpo });
       aoSalvar();
@@ -90,6 +90,12 @@ function FormUsuario({ inicial, parceiros, aoFechar, aoSalvar }) {
           </Campo>
         )}
         <div className="campo-largo perfil-explica">{EXPLICA[f.perfil]}</div>
+        {['ADMIN', 'PROFISSIONAL'].includes(f.perfil) && (
+          <div className="campo-largo linha atende-linha">
+            <label className="check"><input type="checkbox" checked={!!f.atende} onChange={muda('atende')} /><span>Atende na agenda</span></label>
+            {f.atende && <label className="cor-campo">Cor <input type="color" value={f.cor} onChange={muda('cor')} /></label>}
+          </div>
+        )}
         <Campo rotulo={inicial.id ? 'Nova senha (deixe vazio para manter)' : 'Senha inicial *'} largo dica="Mínimo de 8 caracteres">
           <input type="password" autoComplete="new-password" value={f.senha} onChange={muda('senha')} required={!inicial.id} minLength={8} />
         </Campo>

@@ -5,7 +5,7 @@ import { exigir, erro } from '../lib/auth.js';
 import { auditar } from '../lib/auditoria.js';
 import { validar, opcional, uuid } from '../lib/validar.js';
 
-const CAMPOS = 'id, nome, email, perfil, parceiro_id, acesso_ate, ativo, ultimo_login, criado_em';
+const CAMPOS = 'id, nome, email, perfil, parceiro_id, acesso_ate, ativo, atende, cor, ultimo_login, criado_em';
 
 const base = {
   nome: z.string().trim().min(2),
@@ -14,6 +14,8 @@ const base = {
   parceiro_id: opcional(uuid),
   acesso_ate: opcional(z.coerce.date()),
   ativo: z.boolean().optional(),
+  atende: z.boolean().optional(),
+  cor: z.string().regex(/^#[0-9a-fA-F]{6}$/, 'cor inválida').optional(),
 };
 
 export default async function (app) {
@@ -26,9 +28,11 @@ export default async function (app) {
     if (d.perfil === 'PARCEIRO' && !d.parceiro_id) throw erro(400, 'Escolha o salão parceiro desse usuário');
     if (await one('SELECT 1 FROM usuarios WHERE email = $1', [d.email])) throw erro(409, 'Já existe usuário com esse e-mail');
     const u = await one(
-      `INSERT INTO usuarios (nome, email, senha_hash, perfil, parceiro_id, acesso_ate)
-       VALUES ($1,$2,$3,$4,$5,$6) RETURNING ${CAMPOS}`,
-      [d.nome, d.email, await bcrypt.hash(d.senha, 11), d.perfil, d.perfil === 'PARCEIRO' ? d.parceiro_id : null, d.acesso_ate ?? null]
+      `INSERT INTO usuarios (nome, email, senha_hash, perfil, parceiro_id, acesso_ate, atende, cor)
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8) RETURNING ${CAMPOS}`,
+      [d.nome, d.email, await bcrypt.hash(d.senha, 11), d.perfil, d.perfil === 'PARCEIRO' ? d.parceiro_id : null,
+       d.acesso_ate ?? null, ['PARCEIRO', 'VENDEDORA'].includes(d.perfil) ? false : d.atende ?? d.perfil === 'PROFISSIONAL',
+       d.cor ?? '#7a5c58']
     );
     await auditar(req, 'usuario.criado', 'usuario', u.id, { perfil: u.perfil, acesso_ate: u.acesso_ate });
     reply.code(201);
@@ -43,9 +47,11 @@ export default async function (app) {
       throw erro(400, 'Você não pode desativar nem rebaixar o seu próprio usuário');
     }
     const u = await one(
-      `UPDATE usuarios SET nome=$2, email=$3, perfil=$4, parceiro_id=$5, acesso_ate=$6, ativo=COALESCE($7, ativo)
+      `UPDATE usuarios SET nome=$2, email=$3, perfil=$4, parceiro_id=$5, acesso_ate=$6, ativo=COALESCE($7, ativo),
+       atende=COALESCE($8, atende), cor=COALESCE($9, cor)
        WHERE id=$1 RETURNING ${CAMPOS}`,
-      [id, d.nome, d.email, d.perfil, d.perfil === 'PARCEIRO' ? d.parceiro_id : null, d.acesso_ate ?? null, d.ativo ?? null]
+      [id, d.nome, d.email, d.perfil, d.perfil === 'PARCEIRO' ? d.parceiro_id : null, d.acesso_ate ?? null, d.ativo ?? null,
+       d.perfil === 'PARCEIRO' || d.perfil === 'VENDEDORA' ? false : d.atende ?? null, d.cor ?? null]
     );
     if (!u) throw erro(404, 'Usuário não encontrado');
     if (d.senha) await query('UPDATE usuarios SET senha_hash=$2 WHERE id=$1', [id, await bcrypt.hash(d.senha, 11)]);

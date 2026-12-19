@@ -7,6 +7,7 @@ import { ORIGENS, cpf, data, dataHora, idade, linkWhatsapp, telefone } from '../
 import AbaAnamnese from './cliente/AbaAnamnese.jsx';
 import AbaFotos from './cliente/AbaFotos.jsx';
 import AbaTermos from './cliente/AbaTermos.jsx';
+import AbaAgenda from './cliente/AbaAgenda.jsx';
 
 export default function ClienteDetalhe() {
   const { id } = useParams();
@@ -26,6 +27,7 @@ export default function ClienteDetalhe() {
   const anos = idade(c.data_nascimento);
   const abas = [
     ['dados', 'Dados'],
+    ...(pode('agenda.ver') ? [['agenda', 'Agenda']] : []),
     ...(saude ? [
       ['anamnese', `Anamnese${c.total_anamneses ? ` (${c.total_anamneses})` : ''}`],
       ['fotos', `Fotos${c.total_fotos ? ` (${c.total_fotos})` : ''}`],
@@ -35,7 +37,7 @@ export default function ClienteDetalhe() {
 
   return (
     <>
-      <Link to="/" className="voltar">‹ Clientes</Link>
+      <Link to="/clientes" className="voltar">‹ Clientes</Link>
       <header className="ficha-topo">
         <div className="avatar avatar-grande">{c.nome.trim()[0]?.toUpperCase()}</div>
         <div className="ficha-titulo">
@@ -77,6 +79,7 @@ export default function ClienteDetalhe() {
           {c.observacoes && <div className="observacoes"><strong>Observações</strong><p>{c.observacoes}</p></div>}
         </section>
       )}
+      {aba === 'agenda' && <AbaAgenda cliente={c} />}
       {aba === 'anamnese' && <AbaAnamnese clienteId={id} aoMudar={carregar} />}
       {aba === 'fotos' && <AbaFotos clienteId={id} aoMudar={carregar} />}
       {aba === 'termos' && <AbaTermos cliente={c} aoMudar={carregar} />}
