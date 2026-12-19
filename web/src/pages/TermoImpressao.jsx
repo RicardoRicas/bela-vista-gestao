@@ -14,7 +14,7 @@ export default function TermoImpressao() {
     <article className="impressao">
       <button className="btn btn-principal nao-imprimir" onClick={() => window.print()}>Imprimir ou salvar em PDF</button>
       <header>
-        <div className="marca"><span className="marca-nome">Estética Bela Vista</span><span className="marca-sub">Santo André · SP</span></div>
+        <div className="marca marca-termo"><img src="/logo.png" alt="Estética Bela Vista" className="marca-logo" /><span className="marca-sub">Santo André · SP</span></div>
         <h1>{t.titulo}</h1>
         {t.procedimento && <p><strong>Procedimento:</strong> {t.procedimento}</p>}
       </header>

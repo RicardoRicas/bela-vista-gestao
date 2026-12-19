@@ -27,7 +27,7 @@ export const diaCurto = (d) => maiuscula(fDiaCurto.format(meio(d)));
 export const segundaDaSemana = (d) => somaDias(d, -((diaSemana(d) + 6) % 7));
 
 export const STATUS = {
-  AGENDADO: { rotulo: 'Agendado', cor: '#7a5c58' },
+  AGENDADO: { rotulo: 'Agendado', cor: '#8a6440' },
   CONFIRMADO: { rotulo: 'Confirmado', cor: '#3f7a52' },
   CHEGOU: { rotulo: 'Chegou', cor: '#2f6f9f' },
   ATENDIDO: { rotulo: 'Atendido', cor: '#5b5b5b' },

@@ -22,8 +22,8 @@ export default function Layout() {
     <div className="app">
       <aside className="lateral">
         <div className="marca">
-          <span className="marca-nome">Bela Vista</span>
-          <span className="marca-sub">Estética · Gestão</span>
+          <img src="/logo.png" alt="Estética Bela Vista" className="marca-logo" />
+          <span className="marca-sub">Gestão</span>
         </div>
         <nav>
           {itens.map((i) => (

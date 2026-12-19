@@ -32,7 +32,7 @@ export default async function (app) {
        VALUES ($1,$2,$3,$4,$5,$6,$7,$8) RETURNING ${CAMPOS}`,
       [d.nome, d.email, await bcrypt.hash(d.senha, 11), d.perfil, d.perfil === 'PARCEIRO' ? d.parceiro_id : null,
        d.acesso_ate ?? null, ['PARCEIRO', 'VENDEDORA'].includes(d.perfil) ? false : d.atende ?? d.perfil === 'PROFISSIONAL',
-       d.cor ?? '#7a5c58']
+       d.cor ?? '#c99a6b']
     );
     await auditar(req, 'usuario.criado', 'usuario', u.id, { perfil: u.perfil, acesso_ate: u.acesso_ate });
     reply.code(201);

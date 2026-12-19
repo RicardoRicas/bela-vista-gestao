@@ -27,8 +27,8 @@ export default function Login() {
     <div className="login-tela">
       <form className="login-cartao" onSubmit={enviar}>
         <div className="marca marca-login">
-          <span className="marca-nome">Bela Vista</span>
-          <span className="marca-sub">Estética · Gestão de clientes</span>
+          <img src="/logo.png" alt="Estética Bela Vista" className="marca-logo" />
+          <span className="marca-sub">Gestão de clientes</span>
         </div>
         <label className="campo">
           <span className="campo-rotulo">E-mail</span>
