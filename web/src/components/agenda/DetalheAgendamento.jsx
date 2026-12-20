@@ -1,4 +1,6 @@
 import { useState } from 'react';
+import { useSessao } from '../../App.jsx';
+import NovaVenda from '../financeiro/NovaVenda.jsx';
 import { Link } from 'react-router-dom';
 import { api } from '../../lib/api.js';
 import { Aviso, Modal } from '../ui.jsx';
@@ -6,6 +8,8 @@ import { linkWhatsapp, telefone } from '../../lib/formato.js';
 import { STATUS, diaLongo, diaISO, hojeISO, hora } from '../../lib/tempo.js';
 
 export default function DetalheAgendamento({ ag, aoFechar, aoMudar, aoRemarcar }) {
+  const { pode } = useSessao();
+  const [cobrando, setCobrando] = useState(false);
   const [erro, setErro] = useState('');
   const [cancelando, setCancelando] = useState(false);
   const [motivo, setMotivo] = useState('');
@@ -38,6 +42,7 @@ export default function DetalheAgendamento({ ag, aoFechar, aoMudar, aoRemarcar }
           <div className="dado"><dt>Sala</dt><dd>{ag.sala_nome || '—'}</dd></div>
           {ag.pacote_nome && <div className="dado"><dt>Pacote</dt><dd>{ag.pacote_nome}</dd></div>}
           {ag.sessao_id && <div className="dado"><dt>Sessão</dt><dd>Registrada{ag.pacote_nome ? ' e descontada do pacote' : ''}</dd></div>}
+          {ag.venda_id && <div className="dado"><dt>Pagamento</dt><dd>Cobrado ✓</dd></div>}
           {ag.observacoes && <div className="dado campo-largo"><dt>Observações</dt><dd>{ag.observacoes}</dd></div>}
           {ag.motivo_cancelamento && <div className="dado"><dt>Motivo do cancelamento</dt><dd>{ag.motivo_cancelamento}</dd></div>}
         </dl>
@@ -49,6 +54,14 @@ export default function DetalheAgendamento({ ag, aoFechar, aoMudar, aoRemarcar }
         </a>
       )}
 
+      {!ag.pacote_id && !ag.venda_id && ag.status !== 'CANCELADO' && pode('vendas.registrar') && (
+        <button className="btn btn-bloco cobrar" onClick={() => setCobrando(true)}>Cobrar atendimento</button>
+      )}
+      {cobrando && (
+        <NovaVenda cliente={{ id: ag.cliente_id, nome: ag.cliente_nome }}
+          inicial={{ agendamento_id: ag.id, procedimento_id: ag.procedimento_id, descricao: ag.procedimento_nome || ag.titulo || '', valor: ag.procedimento_preco ?? '' }}
+          aoFechar={() => setCobrando(false)} aoSalvar={() => { setCobrando(false); aoMudar({ ...ag, venda_id: 'novo' }); }} />
+      )}
       <Aviso>{erro}</Aviso>
       {!cancelando ? (
         <>

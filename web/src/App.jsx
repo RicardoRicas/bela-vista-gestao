@@ -15,6 +15,7 @@ import TermoImpressao from './pages/TermoImpressao.jsx';
 import Agenda from './pages/Agenda.jsx';
 import AgendaConfig from './pages/AgendaConfig.jsx';
 import Pacotes from './pages/Pacotes.jsx';
+import Financeiro from './pages/Financeiro.jsx';
 
 const Sessao = createContext(null);
 export const useSessao = () => useContext(Sessao);
@@ -47,6 +48,8 @@ export default function App() {
               {pode('agenda.ver') && <Route path="/agenda" element={<Agenda />} />}
               {pode('agenda.configurar') && <Route path="/agenda/configurar" element={<AgendaConfig />} />}
               {pode('pacotes.ver') && <Route path="/pacotes" element={<Pacotes />} />}
+              {pode('financeiro.ver') && <Route path="/financeiro" element={<Financeiro />} />}
+              {pode('comissoes.proprias') && !pode('financeiro.ver') && <Route path="/comissoes" element={<Financeiro soComissoes />} />}
               <Route path="/clientes/nova" element={<ClienteForm />} />
               <Route path="/clientes/:id" element={<ClienteDetalhe />} />
               <Route path="/clientes/:id/editar" element={<ClienteForm />} />

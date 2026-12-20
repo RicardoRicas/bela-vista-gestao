@@ -8,6 +8,9 @@ import { PERFIS, dataHora } from '../lib/formato.js';
 export default function MinhaConta() {
   const { usuario, sair, pode } = useSessao();
   const atalhos = [
+    pode('financeiro.ver') && ['/financeiro', 'Financeiro e caixa'],
+    pode('comissoes.proprias') && !pode('financeiro.ver') && ['/comissoes', 'Minhas comissões'],
+    pode('pacotes.ver') && ['/pacotes', 'Pacotes e retornos'],
     pode('parceiros.ver') && ['/parceiros', 'Salões parceiros'],
     pode('usuarios.gerenciar') && ['/usuarios', 'Equipe e acessos'],
     pode('agenda.configurar') && ['/agenda/configurar', 'Configurar agenda'],

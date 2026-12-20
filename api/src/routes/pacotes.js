@@ -6,6 +6,7 @@ import { auditar } from '../lib/auditoria.js';
 import { validar, opcional, uuid } from '../lib/validar.js';
 import { pode } from '../lib/permissoes.js';
 import { TZ } from '../lib/tz.js';
+import { criarVenda, schemaPagamento, transacao } from './financeiro.js';
 
 const HOJE = `(now() AT TIME ZONE '${TZ}')::date`;
 const dataISO = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'data inválida');
@@ -131,20 +132,39 @@ export default async function (app) {
       sessoes_total: opcional(z.coerce.number().int().min(1).max(100)),
       preco_total: opcional(z.coerce.number().min(0)),
       vendedora_id: opcional(uuid),
+      vendedora_pct: opcional(z.coerce.number().min(0).max(100)),
+      parceiro_pct: opcional(z.coerce.number().min(0).max(100)),
+      desconto: z.coerce.number().min(0).default(0),
       observacoes: opcional(z.string()),
+      pagamento: schemaPagamento.nullable().optional(),
     }), req.body);
+    if (!pode(req.usuario.perfil, 'financeiro.gerenciar')) { delete d.vendedora_pct; delete d.parceiro_pct; }
     const m = await one('SELECT * FROM pacotes_modelo WHERE id = $1 AND ativo', [d.modelo_id]);
     if (!m) throw erro(404, 'Modelo de pacote não encontrado');
     const vendedora = d.vendedora_id ?? (req.usuario.perfil === 'VENDEDORA' ? req.usuario.id : null);
-    const p = await one(
-      `INSERT INTO pacotes_cliente (cliente_id, modelo_id, nome, procedimento_id, sessoes_total, intervalo_dias,
-         data_compra, validade, preco_total, vendedora_id, observacoes, criado_por)
-       VALUES ($1,$2,$3,$4,$5,$6, coalesce($7::date, ${HOJE}),
-         CASE WHEN $8::int IS NULL THEN NULL ELSE coalesce($7::date, ${HOJE}) + $8::int END,
-         $9,$10,$11,$12) RETURNING id`,
-      [clienteId, m.id, m.nome, m.procedimento_id, d.sessoes_total ?? m.sessoes, m.intervalo_dias,
-       d.data_compra, m.validade_dias, d.preco_total ?? m.preco, vendedora, d.observacoes, req.usuario.id]);
-    await auditar(req, 'pacote.vendido', 'cliente', clienteId, { pacote_id: p.id, nome: m.nome });
+    const preco = d.preco_total ?? m.preco;
+    // Pacote + venda (+ pagamento, se informado) numa transação só
+    const p = await transacao(async (c) => {
+      const pac = (await c.query(
+        `INSERT INTO pacotes_cliente (cliente_id, modelo_id, nome, procedimento_id, sessoes_total, intervalo_dias,
+           data_compra, validade, preco_total, vendedora_id, observacoes, criado_por)
+         VALUES ($1,$2,$3,$4,$5,$6, coalesce($7::date, ${HOJE}),
+           CASE WHEN $8::int IS NULL THEN NULL ELSE coalesce($7::date, ${HOJE}) + $8::int END,
+           $9,$10,$11,$12) RETURNING id, data_compra`,
+        [clienteId, m.id, m.nome, m.procedimento_id, d.sessoes_total ?? m.sessoes, m.intervalo_dias,
+         d.data_compra, m.validade_dias, preco, vendedora, d.observacoes, req.usuario.id])).rows[0];
+      if (preco > 0) {
+        await criarVenda(req, clienteId, {
+          descricao: `Pacote ${m.nome}`, pacote_id: pac.id, procedimento_id: m.procedimento_id, data: pac.data_compra,
+          valor_bruto: preco, desconto: d.desconto, vendedora_id: vendedora, vendedora_pct: d.vendedora_pct,
+          parceiro_pct: d.parceiro_pct, pagamento: d.pagamento,
+        }, c);
+      } else if (d.pagamento) {
+        throw erro(400, 'Informe o valor do pacote para registrar o pagamento');
+      }
+      return pac;
+    });
+    await auditar(req, 'pacote.vendido', 'cliente', clienteId, { pacote_id: p.id, nome: m.nome, valor: preco });
     reply.code(201);
     return pacoteDetalhado(p.id);
   });
@@ -154,6 +174,11 @@ export default async function (app) {
     const { motivo } = validar(z.object({ motivo: z.string().trim().min(2, 'informe o motivo') }), req.body);
     const p = await one("UPDATE pacotes_cliente SET status='CANCELADO', motivo_cancelamento=$2 WHERE id=$1 RETURNING cliente_id", [id, motivo]);
     if (!p) throw erro(404, 'Pacote não encontrado');
+    // Venda sem nenhum pagamento é cancelada junto; com pagamento, fica para a administradora estornar
+    await query(
+      `UPDATE vendas SET status = 'CANCELADA', motivo_cancelamento = $2
+       WHERE pacote_id = $1 AND status = 'ATIVA' AND NOT EXISTS (SELECT 1 FROM pagamentos WHERE venda_id = vendas.id)`,
+      [id, `Pacote cancelado: ${motivo}`]);
     // Agendamentos futuros ficam, mas deixam de consumir o pacote
     await query('UPDATE agendamentos SET pacote_id = NULL WHERE pacote_id = $1 AND inicio > now()', [id]);
     await auditar(req, 'pacote.cancelado', 'cliente', p.cliente_id, { pacote_id: id, motivo });

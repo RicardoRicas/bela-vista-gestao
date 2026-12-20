@@ -16,14 +16,16 @@ const horaHM = z.string().regex(/^\d{2}:\d{2}$/, 'hora inválida (use HH:MM)');
 const SELECT_AG = `
   SELECT a.*, c.nome AS cliente_nome, c.whatsapp AS cliente_whatsapp, c.telefone AS cliente_telefone,
          u.nome AS profissional_nome, u.cor AS profissional_cor, s.nome AS sala_nome, p.nome AS procedimento_nome,
-         pk.nome AS pacote_nome, se.id AS sessao_id
+         pk.nome AS pacote_nome, se.id AS sessao_id, vd.id AS venda_id, pp.preco AS procedimento_preco
   FROM agendamentos a
   JOIN clientes c ON c.id = a.cliente_id
   JOIN usuarios u ON u.id = a.profissional_id
   LEFT JOIN salas s ON s.id = a.sala_id
   LEFT JOIN procedimentos p ON p.id = a.procedimento_id
   LEFT JOIN pacotes_cliente pk ON pk.id = a.pacote_id
-  LEFT JOIN sessoes se ON se.agendamento_id = a.id`;
+  LEFT JOIN sessoes se ON se.agendamento_id = a.id
+  LEFT JOIN procedimentos pp ON pp.id = a.procedimento_id
+  LEFT JOIN vendas vd ON vd.agendamento_id = a.id AND vd.status = 'ATIVA'`;
 
 // Confere horário de funcionamento, bloqueios e profissional; escolhe sala livre se não vier.
 async function checarHorario(req, d, ignorarId = null) {

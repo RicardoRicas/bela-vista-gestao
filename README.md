@@ -1,6 +1,6 @@
 # Estética Bela Vista · Gestão de clientes
 
-Sistema de gestão da clínica Estética Bela Vista (Santo André/SP): agenda, pacotes e sessões, cadastro de clientes, anamnese, fotos de antes e depois, termos de consentimento com assinatura digital, salões parceiros e controle de acessos.
+Sistema de gestão da clínica Estética Bela Vista (Santo André/SP): agenda, pacotes e sessões, financeiro e comissões, cadastro de clientes, anamnese, fotos de antes e depois, termos de consentimento com assinatura digital, salões parceiros e controle de acessos.
 
 Funciona no navegador, no celular e no computador. Roda no servidor da Ricas com Docker.
 
@@ -11,7 +11,7 @@ Funciona no navegador, no celular e no computador. Roda no servidor da Ricas com
 | 1 | Clientes, anamnese, fotos, termos, equipe, parceiros, auditoria LGPD | ✅ pronta |
 | 2 | Agenda, profissionais, salas, procedimentos, feriados e bloqueios | ✅ pronta |
 | 3 | Pacotes, sessões (com produto/lote) e lista de retornos | ✅ pronta |
-| 4 | Financeiro, caixa e comissões (vendedora e salões) | a fazer |
+| 4 | Financeiro: vendas, pagamentos, caixa, a receber e comissões | ✅ pronta |
 | 5 | Agendamento pelo site (Vercel) e lembretes por WhatsApp (Evolution API) | a fazer |
 
 ## Perfis de acesso
@@ -20,7 +20,7 @@ Funciona no navegador, no celular e no computador. Roda no servidor da Ricas com
 |---|---|---|
 | Administradora | Jacqueline | Tudo, inclusive equipe, parceiros, modelos de termo e registro de acessos |
 | Profissional | Biomédicas | Agenda, clientes, anamnese, fotos e termos. Pode ter **acesso temporário** (ex.: só no dia da campanha) |
-| Vendedora | Vendedora | Agenda e cadastro de clientes. **Não vê** anamnese, fotos nem termos |
+| Vendedora | Vendedora | Agenda, clientes, venda de pacotes e cobrança; vê **só as próprias comissões**. **Não vê** anamnese, fotos, termos nem o caixa |
 | Salão parceiro | Os dois salões | Só cadastra indicações e vê nome/telefone das clientes que **o próprio salão** indicou |
 
 ## Agenda
@@ -42,6 +42,17 @@ Funciona no navegador, no celular e no computador. Roda no servidor da Ricas com
 - Cada sessão pode ter **produto, lote, quantidade e região** (rastreabilidade de toxina e preenchedores). Esses dados só aparecem para quem vê saúde (não para a vendedora).
 - **Retornos**: lista quem tem sessão prevista (última sessão + intervalo) e ainda não marcou horário, inclusive o Botox de 6 meses, e os pacotes perto de vencer, com botão de WhatsApp e mensagem pronta.
 - Sessões avulsas (fora de pacote) também podem ser registradas.
+
+## Financeiro
+
+- Formas de pagamento: **Pix, cartão de crédito (até 12x), débito e dinheiro** (com cálculo de troco).
+- Venda de pacote já pode registrar o pagamento na hora; atendimentos avulsos são cobrados pelo botão **Cobrar atendimento** na agenda ou na aba *Financeiro* da cliente.
+- Permite pagamento parcial (sinal + restante) e dividir entre formas. Não aceita receber mais que o saldo.
+- **Comissão da vendedora**: padrão de **15%** (no cadastro dela), gravada em cada venda e **ajustável à mão** pela administradora, venda a venda.
+- **Comissão do salão parceiro**: sobre **tudo que a cliente indicada comprar**, com a % do cadastro do salão (também ajustável por venda).
+- Comissão calculada sobre o valor da venda no período; a tela mostra base, comissão, já pago e a pagar, e registra o pagamento da comissão.
+- Painel *Financeiro* (só administradora): vendido × recebido, **caixa do dia por forma de pagamento**, dinheiro na gaveta, total a receber e vendas em aberto.
+- Estorno de pagamento e cancelamento de venda só pela administradora, com motivo registrado no *Registro de acessos*.
 
 ## Segurança e LGPD
 

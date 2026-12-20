@@ -64,7 +64,7 @@ function FormUsuario({ inicial, parceiros, aoFechar, aoSalvar }) {
 
   const salvar = async (e) => {
     e.preventDefault();
-    const corpo = { ...f, atende: ['ADMIN', 'PROFISSIONAL'].includes(f.perfil) && !!f.atende, acesso_ate: temporario && f.acesso_ate ? new Date(f.acesso_ate).toISOString() : null };
+    const corpo = { ...f, comissao_pct: f.comissao_pct === '' || f.comissao_pct === undefined ? undefined : Number(f.comissao_pct), atende: ['ADMIN', 'PROFISSIONAL'].includes(f.perfil) && !!f.atende, acesso_ate: temporario && f.acesso_ate ? new Date(f.acesso_ate).toISOString() : null };
     try {
       await api(inicial.id ? `/usuarios/${inicial.id}` : '/usuarios', { method: inicial.id ? 'PUT' : 'POST', body: corpo });
       aoSalvar();
@@ -96,6 +96,11 @@ function FormUsuario({ inicial, parceiros, aoFechar, aoSalvar }) {
             {f.atende && <label className="cor-campo">Cor <input type="color" value={f.cor} onChange={muda('cor')} /></label>}
           </div>
         )}
+        {f.perfil === 'VENDEDORA' && (
+          <Campo rotulo="Comissão padrão (%)" dica="Sugerida em cada venda; pode ser ajustada venda a venda">
+            <input type="number" min="0" max="100" step="0.5" value={f.comissao_pct ?? 15} onChange={muda('comissao_pct')} />
+          </Campo>
+        )}
         <Campo rotulo={inicial.id ? 'Nova senha (deixe vazio para manter)' : 'Senha inicial *'} largo dica="Mínimo de 8 caracteres">
           <input type="password" autoComplete="new-password" value={f.senha} onChange={muda('senha')} required={!inicial.id} minLength={8} />
         </Campo>
@@ -125,6 +130,6 @@ function FormUsuario({ inicial, parceiros, aoFechar, aoSalvar }) {
 const EXPLICA = {
   ADMIN: 'Acesso total: clientes, saúde, equipe, parceiros, termos e registro de acessos.',
   PROFISSIONAL: 'Vê e edita clientes, anamnese, fotos e termos. Não mexe em equipe nem parceiros.',
-  VENDEDORA: 'Cadastra e edita clientes. Não vê anamnese, fotos nem termos.',
+  VENDEDORA: 'Agenda, cadastra clientes, vende pacotes e cobra. Vê as próprias comissões. Não vê anamnese, fotos, termos nem o caixa.',
   PARCEIRO: 'Só cadastra indicações e vê nome e telefone das clientes que o próprio salão indicou.',
 };

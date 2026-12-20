@@ -6,6 +6,8 @@ import FormAgendamento from '../../components/agenda/FormAgendamento.jsx';
 import { data, dataHora } from '../../lib/formato.js';
 import { SITUACAO, intervaloTexto, reais } from '../../lib/pacotes.js';
 import { diaISO, hojeISO, hora, paraInstante } from '../../lib/tempo.js';
+import CamposPagamento, { pagamentoVazio, paraApi } from '../../components/financeiro/CamposPagamento.jsx';
+import { cent } from '../../lib/financeiro.js';
 
 export default function AbaPacotes({ cliente }) {
   const { pode } = useSessao();
@@ -112,8 +114,12 @@ function VenderPacote({ cliente, aoFechar, aoSalvar }) {
   const { pode } = useSessao();
   const [modelos, setModelos] = useState([]);
   const [vendedoras, setVendedoras] = useState([]);
-  const [f, setF] = useState({ modelo_id: '', data_compra: hojeISO(), sessoes_total: '', preco_total: '', vendedora_id: '', observacoes: '' });
+  const [f, setF] = useState({ modelo_id: '', data_compra: hojeISO(), sessoes_total: '', preco_total: '', desconto: '', vendedora_id: '', vendedora_pct: '', observacoes: '' });
   const [erro, setErro] = useState('');
+  const [pagarAgora, setPagarAgora] = useState(true);
+  const [pag, setPag] = useState(pagamentoVazio());
+  const total = cent(Number(f.preco_total || 0) - Number(f.desconto || 0));
+  useEffect(() => { setPag((p) => ({ ...p, valor: total > 0 ? total : '' })); }, [total]);
   useEffect(() => {
     api('/pacotes/modelos').then((l) => setModelos(l.filter((m) => m.ativo)));
     if (pode('usuarios.gerenciar')) api('/usuarios').then((l) => setVendedoras(l.filter((u) => u.perfil === 'VENDEDORA' && u.ativo)));
@@ -126,7 +132,9 @@ function VenderPacote({ cliente, aoFechar, aoSalvar }) {
   const salvar = async (e) => {
     e.preventDefault();
     try {
-      await api(`/clientes/${cliente.id}/pacotes`, { method: 'POST', body: { ...f, vendedora_id: f.vendedora_id || null } });
+      const corpo = { ...f, vendedora_id: f.vendedora_id || null, desconto: Number(f.desconto || 0), pagamento: pagarAgora && total > 0 ? paraApi(pag) : null };
+      if (f.vendedora_pct === '') delete corpo.vendedora_pct; else corpo.vendedora_pct = Number(f.vendedora_pct);
+      await api(`/clientes/${cliente.id}/pacotes`, { method: 'POST', body: corpo });
       aoSalvar();
     } catch (err) { setErro(err.message); }
   };
@@ -142,14 +150,22 @@ function VenderPacote({ cliente, aoFechar, aoSalvar }) {
         {m && <p className="sub campo-largo">{m.procedimento_nome} · {m.sessoes} sessões · {intervaloTexto(m.intervalo_dias)}{m.validade_dias ? ` · validade de ${m.validade_dias} dias` : ''}{m.descricao ? ` · ${m.descricao}` : ''}</p>}
         <Campo rotulo="Data da compra"><input type="date" value={f.data_compra} onChange={(e) => setF({ ...f, data_compra: e.target.value })} required /></Campo>
         <Campo rotulo="Nº de sessões"><input type="number" min="1" max="100" value={f.sessoes_total} onChange={(e) => setF({ ...f, sessoes_total: e.target.value })} /></Campo>
-        <Campo rotulo="Valor total (R$)" dica="Formas de pagamento entram no financeiro (fase 4)"><input type="number" min="0" step="0.01" value={f.preco_total} onChange={(e) => setF({ ...f, preco_total: e.target.value })} /></Campo>
+        <Campo rotulo="Valor (R$)"><input type="number" min="0" step="0.01" value={f.preco_total} onChange={(e) => setF({ ...f, preco_total: e.target.value })} /></Campo>
+        <Campo rotulo="Desconto (R$)"><input type="number" min="0" step="0.01" value={f.desconto} onChange={(e) => setF({ ...f, desconto: e.target.value })} /></Campo>
         {vendedoras.length > 0 && (
           <Campo rotulo="Vendedora">
-            <select value={f.vendedora_id} onChange={(e) => setF({ ...f, vendedora_id: e.target.value })}>
+            <select value={f.vendedora_id} onChange={(e) => { const v = vendedoras.find((x) => x.id === e.target.value); setF({ ...f, vendedora_id: e.target.value, vendedora_pct: v ? v.comissao_pct : '' }); }}>
               <option value="">Nenhuma</option>
               {vendedoras.map((v) => <option key={v.id} value={v.id}>{v.nome}</option>)}
             </select>
           </Campo>
+        )}
+        {f.vendedora_id && <Campo rotulo="Comissão da vendedora (%)" dica="Ajuste manual, se precisar"><input type="number" min="0" max="100" step="0.5" value={f.vendedora_pct} onChange={(e) => setF({ ...f, vendedora_pct: e.target.value })} /></Campo>}
+        {total > 0 && (
+          <>
+            <label className="check campo-largo"><input type="checkbox" checked={pagarAgora} onChange={(e) => setPagarAgora(e.target.checked)} /><span>Receber agora (total {reais(total)})</span></label>
+            {pagarAgora && <CamposPagamento valor={pag} setValor={setPag} max={total} />}
+          </>
         )}
         <Campo rotulo="Observações" largo><input value={f.observacoes} onChange={(e) => setF({ ...f, observacoes: e.target.value })} /></Campo>
         <Aviso>{erro}</Aviso>
